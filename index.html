@@ -22,10 +22,29 @@
   --fg-subtle:#7C7CA2;
   --accent:#FF5A1F;
   --accent-hover:#FF7A47;
+  --accent-text:#FF7A47;
   --on-accent:#1A0700;
   --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --focus:0 0 0 2px #0E0E18,0 0 0 4px #FF5A1F;
+  color-scheme:dark;
+}
+/* Paper theme: follows the OS unless the visitor picked one */
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg-000:#EEEEF4;--bg-100:#FBFBFD;--line:#E4E4EE;--line-strong:#8A8AA6;
+    --fg:#1B1B2A;--fg-muted:#4E4E6A;--fg-subtle:#686884;
+    --accent-hover:#E04812;--accent-text:#C2410C;
+    --focus:0 0 0 2px #FBFBFD,0 0 0 4px #C2410C;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg-000:#EEEEF4;--bg-100:#FBFBFD;--line:#E4E4EE;--line-strong:#8A8AA6;
+  --fg:#1B1B2A;--fg-muted:#4E4E6A;--fg-subtle:#686884;
+  --accent-hover:#E04812;--accent-text:#C2410C;
+  --focus:0 0 0 2px #FBFBFD,0 0 0 4px #C2410C;
+  color-scheme:light;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg-100);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
@@ -48,14 +67,10 @@ a{color:inherit;text-decoration:none}
 .stage{
   position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:64px 24px 96px;
-  /* hairline panel grid */
-  background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px);
-  background-size:calc(100% / 6) 100%;
-  background-position:calc(100% / 12) 0;
 }
 .ghost{
-  position:absolute;left:50%;bottom:-.2em;transform:translateX(-50%);
-  font:500 clamp(140px,30vw,460px)/1 var(--mono);letter-spacing:-.06em;white-space:nowrap;
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  font:500 clamp(96px,min(28vw,38vh),440px)/1 var(--mono);letter-spacing:-.06em;white-space:nowrap;
   color:transparent;-webkit-text-stroke:1px var(--line);
   pointer-events:none;user-select:none;
   transition:-webkit-text-stroke-color 1.6s ease-out;
@@ -94,9 +109,21 @@ a{color:inherit;text-decoration:none}
 /* v1.0.0 reached */
 body.done .key{cursor:default}
 body.done .key:hover .well{border-color:var(--line-strong)}
-body.done .ver{color:var(--accent-hover)}
-.hint{transition:color 1.2s ease-out}
-.hint.flash{color:var(--accent-hover);transition:none}
+body.done .ver{color:var(--accent-text)}
+/* v1.0.0: version and "Up to date" pulse together */
+body.done .hint{animation:pulse-text 2.8s ease-in-out infinite}
+body.done .ghost{animation:pulse-ghost 2.8s ease-in-out infinite}
+@keyframes pulse-text{0%,100%{color:var(--accent-text)}50%{color:var(--fg-subtle)}}
+@keyframes pulse-ghost{
+  0%,100%{-webkit-text-stroke-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+  50%{-webkit-text-stroke-color:var(--line)}
+}
+
+/* theme toggle */
+.links{display:flex;gap:20px;align-items:center}
+.theme{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.theme:hover,.theme:focus-visible{color:var(--fg)}
+.theme:focus-visible{outline:none;box-shadow:var(--focus)}
 .key.down .cap{transform:translate(var(--travel),var(--travel));transition-duration:.05s}
 .key.down .well{border-color:var(--accent)}
 
@@ -118,7 +145,6 @@ kbd.inl{margin:0 1px 0 2px;padding:1px 4px}
   .status{padding:10px 16px}
   .status .hide-sm{display:none}
   .key{--size:96px;--travel:8px}
-  .stage{background-size:calc(100% / 3) 100%;background-position:calc(100% / 6) 0}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
@@ -129,7 +155,10 @@ kbd.inl{margin:0 1px 0 2px;padding:1px 4px}
 
 <header class="status" aria-label="Status">
   <div><span>upgraded.sh</span><span class="ver" id="ver">v0.0.0</span><span class="hide-sm" id="build">build 0000000</span></div>
-  <a href="https://github.com/UpgradedHQ" rel="noopener">github ↗</a>
+  <div class="links">
+    <button class="theme" id="theme" type="button" aria-label="Switch theme">night</button>
+    <a href="https://github.com/UpgradedHQ" rel="noopener">github ↗</a>
+  </div>
 </header>
 
 <main class="stage">
@@ -154,6 +183,26 @@ kbd.inl{margin:0 1px 0 2px;padding:1px 4px}
   const ver = document.getElementById('ver');
   const build = document.getElementById('build');
   const hint = document.getElementById('hint');
+
+  // theme: OS preference by default, visitor's choice remembered if storage is available
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const osLight = matchMedia('(prefers-color-scheme: light)');
+  const current = () => root.dataset.theme || (osLight.matches ? 'light' : 'dark');
+  function paint() {
+    const t = current();
+    themeBtn.textContent = t === 'light' ? 'paper' : 'night';
+    meta.content = t === 'light' ? '#FBFBFD' : '#0E0E18';
+  }
+  try { const s = localStorage.getItem('theme'); if (s === 'light' || s === 'dark') root.dataset.theme = s; } catch (e) {}
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = current() === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    paint();
+  });
+  osLight.addEventListener('change', paint);
+  paint();
   const MAX = 100; // v1.0.0
   let n = 0;
 
@@ -161,8 +210,8 @@ kbd.inl{margin:0 1px 0 2px;padding:1px 4px}
 
   function upgrade() {
     if (n >= MAX) {
-      hint.classList.add('flash');
-      requestAnimationFrame(() => requestAnimationFrame(() => hint.classList.remove('flash')));
+      // restart the pulse at its brightest point
+      [hint, ghost].forEach(el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
       return;
     }
     n++;
