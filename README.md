@@ -1,4 +1,4 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./upgraded-lockup-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset=./upgraded-lockup-light.svg">
+  <source media="(prefers-color-scheme: dark)" src="./upgraded-lockup-dark.svg">
+  <source media="(prefers-color-scheme: light)" src=./upgraded-lockup-light.svg">
 </picture>
